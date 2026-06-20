@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>DRAG RACE 🏁</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: #0a0a0f;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    /* ── Keyframes ── */
+    @keyframes glow {
+      0%,100% { text-shadow: 0 0 20px #ff3333, 0 0 40px #ff0000; }
+      50%      { text-shadow: 0 0 50px #ff3333, 0 0 100px #ff0000, 0 0 140px #ff0000; }
+    }
+    @keyframes pulse    { 0%,100%{opacity:1}  50%{opacity:.4} }
+    @keyframes slideIn  { from{transform:translateY(30px);opacity:0} to{transform:translateY(0);opacity:1} }
+    @keyframes carMove  { 0%{transform:translateX(-12px)} 50%{transform:translateX(12px)} 100%{transform:translateX(-12px)} }
+    @keyframes bounce   { 0%,100%{transform:scale(1)} 50%{transform:scale(1.07)} }
+    @keyframes fadeIn   { from{opacity:0} to{opacity:1} }
+    @keyframes spin     { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+    @keyframes winPop   { 0%{transform:scale(.3);opacity:0} 60%{transform:scale(1.15)} 100%{transform:scale(1);opacity:1} }
+
+    /* ── Common ── */
+    .screen {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: linear-gradient(180deg,#0a0a0f 0%,#12121f 100%);
+      transition: opacity .3s;
+    }
+    .hidden { display: none !important; }
+
+    .title {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      color: #ff3333;
+      animation: glow 2s ease infinite;
+      letter-spacing: 4px;
+      font-size: clamp(38px,9vw,88px);
+    }
+    .tagline {
+      color: #666; font-size: clamp(12px,2.2vw,16px);
+      letter-spacing: 3px; margin-top: 6px;
+    }
+
+    /* Buttons */
+    .btn {
+      background: linear-gradient(135deg,#cc0000,#880000);
+      color: #fff;
+      border: 2px solid #ff3333;
+      border-radius: 8px;
+      padding: 14px 36px;
+      font-size: clamp(14px,2.5vw,18px);
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      width: 100%; max-width: 280px;
+      box-shadow: 0 0 20px rgba(255,0,0,.3);
+      transition: all .15s;
+    }
+    .btn:hover   { background:linear-gradient(135deg,#ff2222,#aa0000);transform:scale(1.04);box-shadow:0 0 30px rgba(255,0,0,.6); }
+    .btn:active  { transform:scale(.97); }
+    .btn-sec {
+      background: transparent; color:#aaa;
+      border: 2px solid #444; border-radius:8px;
+      padding:12px 36px;
+      font-size:clamp(12px,2vw,15px);
+      font-family:'Orbitron',sans-serif; font-weight:600;
+      cursor:pointer; letter-spacing:1px; text-transform:uppercase;
+      width:100%; max-width:280px;
+      transition:all .15s;
+    }
+    .btn-sec:hover { border-color:#888;color:#fff;transform:scale(1.02); }
+    .btn-sec:active { transform:scale(.97); }
+
+    /* ── LOADING ── */
+    #loadBar {
+      width: min(320px,78vw); height:8px;
+      background:#1a1a2e; border-radius:4px; overflow:hidden;
+      margin:40px auto 0;
+    }
+    #loadFill {
+      height:100%; width:0%;
+      background:linear-gradient(90deg,#ff3333,#ff6600);
+      border-radius:4px; transition:width .12s ease;
+      box-shadow:0 0 10px #ff3333;
+    }
+    #loadPct { color:#555;font-size:13px;margin-top:12px;font-family:monospace;letter-spacing:2px; }
+    .dot { width:10px;height:10px;border-radius:50%;background:#ff3333;display:inline-block;animation:pulse 1s ease infinite; }
+
+    /* ── LOGIN ── */
+    .card {
+      background:rgba(255,255,255,.03);
+      border:1px solid #1e1e2e;
+      border-radius:16px;
+      padding:clamp(24px,5vw,40px) clamp(20px,5vw,36px);
+      width:min(400px,90vw);
+      animation:slideIn .4s ease;
+    }
+    .card-title {
+      color:#ccc;font-family:'Orbitron',sans-serif;font-weight:700;
+      font-size:clamp(16px,3vw,22px);letter-spacing:2px;
+      text-align:center;margin-bottom:22px;
+    }
+    input[type=text] {
+      width:100%;padding:13px 16px;
+      background:#111;border:2px solid #333;border-radius:8px;
+      color:#fff;font-size:clamp(14px,2.5vw,18px);
+      font-family:'Orbitron',sans-serif;outline:none;
+      letter-spacing:2px;transition:border-color .2s;
+    }
+    input[type=text]:focus { border-color:#ff3333; }
+    #loginError { color:#ff4444;font-size:13px;margin-top:10px;min-height:18px;text-align:center;animation:fadeIn .2s; }
+
+    /* ── MENU ── */
+    #menuCar { font-size:32px; animation:carMove 2s ease infinite; }
+
+    /* ── TUTORIAL ── */
+    #tutScroll {
+      overflow-y:auto; width:100%; height:100%;
+      padding:40px 20px 80px;
+      display:flex; flex-direction:column; align-items:center;
+    }
+    #tutScroll::-webkit-scrollbar { width:4px; }
+    #tutScroll::-webkit-scrollbar-thumb { background:#333;border-radius:2px; }
+    .tut-card {
+      background:rgba(255,255,255,.03);border:1px solid #1e1e2e;
+      border-radius:12px;padding:16px 20px;
+      display:flex;gap:14px;align-items:flex-start;
+      width:min(560px,95vw);margin-bottom:14px;
+      animation:slideIn .4s ease;
+    }
+    .tut-icon { font-size:26px;line-height:1;flex-shrink:0; }
+    .tut-ttl { color:#ff3333;font-family:'Orbitron',sans-serif;font-weight:700;font-size:13px;letter-spacing:2px;margin-bottom:6px; }
+    .tut-desc { color:#bbb;font-size:14px;line-height:1.7; }
+
+    /* ── CANVAS RACING ── */
+    #raceCanvas { display:block;width:100%;height:100%;touch-action:none; }
+
+    /* ── RESULT ── */
+    #resultIcon { font-size:clamp(70px,16vw,120px); }
+    #resultTitle {
+      font-family:'Orbitron',sans-serif;font-weight:900;
+      font-size:clamp(34px,8vw,72px);letter-spacing:3px;
+      animation:glow 1.5s ease infinite;margin-top:8px;
+    }
+    #resultSub { color:#aaa;font-size:clamp(13px,2vw,16px);margin-top:12px; }
+    #resultSub2 { color:#555;font-size:13px;margin-top:4px; }
+
+    /* ── TWITTER LINK ── */
+    #twitterLink {
+      position:fixed;bottom:14px;right:16px;
+      color:#444;font-size:12px;text-decoration:none;
+      display:flex;align-items:center;gap:5px;
+      font-family:monospace;letter-spacing:1px;
+      transition:color .2s;z-index:9999;
+    }
+    #twitterLink:hover { color:#aaa; }
+
+    /* ── Responsive tweaks ── */
+    @media(max-width:420px) {
+      .btn,.btn-sec { max-width:240px; padding:12px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════ SCREENS ═══════════════════════════ -->
+
+<!-- LOADING -->
+<div id="screenLoading" class="screen">
+  <div style="text-align:center;animation:slideIn .5s ease">
+    <div class="title">🏁 DRAG RACE</div>
+    <div class="tagline">Race Fast. Win Big. 🚗💨</div>
+    <div id="loadBar"><div id="loadFill"></div></div>
+    <div id="loadPct">LOADING... 0%</div>
+    <div style="margin-top:30px;display:flex;justify-content:center;gap:12px">
+      <div class="dot" style="animation-delay:0s"></div>
+      <div class="dot" style="animation-delay:.3s"></div>
+      <div class="dot" style="animation-delay:.6s"></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="screenLogin" class="screen hidden">
+  <div class="card" style="text-align:center">
+    <div class="title" style="font-size:clamp(32px,7vw,64px)">DRAG RACE</div>
+    <div class="tagline">Race Fast. Win Big. 🏁🚗💨</div>
+    <div style="height:32px"></div>
+    <div class="card-title">ENTER YOUR NAME</div>
+    <input type="text" id="usernameInput" placeholder="RACER NAME..." maxlength="20" autocomplete="off" />
+    <div id="loginError"></div>
+    <div style="margin-top:20px;display:flex;justify-content:center">
+      <button class="btn" onclick="handleLogin()">START RACING 🚗</button>
+    </div>
+  </div>
+</div>
+
+<!-- MENU -->
+<div id="screenMenu" class="screen hidden">
+  <div style="text-align:center;animation:slideIn .4s ease;width:min(400px,90vw)">
+    <div class="title">DRAG RACE</div>
+    <div class="tagline">Race Fast. Win Big. 🏁🚗💨</div>
+    <div id="menuWelcome" style="margin-top:18px;color:#ffcc00;font-family:'Orbitron',sans-serif;font-size:clamp(12px,2.2vw,15px);letter-spacing:2px"></div>
+    <div style="margin-top:36px;display:flex;flex-direction:column;align-items:center;gap:14px">
+      <button class="btn" style="animation:bounce 1.5s ease infinite" onclick="startRace()">🏁 PLAY</button>
+      <button class="btn-sec" onclick="showScreen('screenTutorial')">📖 TUTORIAL</button>
+      <button class="btn-sec" onclick="handleLogout()">🚪 LOGOUT</button>
+    </div>
+    <div style="margin-top:36px;display:flex;justify-content:center;gap:10px">
+      <div id="menuCar">🚗</div>
+      <div style="font-size:18px;display:flex;align-items:center;color:#444">💨💨</div>
+    </div>
+  </div>
+</div>
+
+<!-- TUTORIAL -->
+<div id="screenTutorial" class="screen hidden" style="overflow:hidden">
+  <div id="tutScroll">
+    <div style="width:min(560px,95vw)">
+      <div style="text-align:center;margin-bottom:30px;animation:slideIn .4s ease">
+        <div style="font-family:'Orbitron',sans-serif;font-weight:900;font-size:clamp(24px,6vw,48px);color:#ff3333">📖 TUTORIAL</div>
+        <div style="color:#555;font-size:13px;letter-spacing:2px;margin-top:4px">HOW TO PLAY</div>
+      </div>
+      <div class="tut-card"><div class="tut-icon">🎯</div><div><div class="tut-ttl">OBJECTIVE</div><div class="tut-desc">Race your car to the finish line before the AI opponent. First to reach 1000m wins!</div></div></div>
+      <div class="tut-card"><div class="tut-icon">🎮</div><div><div class="tut-ttl">CONTROLS</div><div class="tut-desc">Press <b style="color:#ffcc00">SPACE</b> repeatedly on keyboard, or <b style="color:#ffcc00">TAP</b> the screen on mobile to accelerate.</div></div></div>
+      <div class="tut-card"><div class="tut-icon">⚡</div><div><div class="tut-ttl">ACCELERATION</div><div class="tut-desc">Each press/tap gives a speed burst. Keep tapping rapidly — the car slows down if you stop!</div></div></div>
+      <div class="tut-card"><div class="tut-icon">🤖</div><div><div class="tut-ttl">AI OPPONENT</div><div class="tut-desc">The blue car uses random burst patterns. Stay ahead or it will overtake you!</div></div></div>
+      <div class="tut-card"><div class="tut-icon">🏁</div><div><div class="tut-ttl">FINISH LINE</div><div class="tut-desc">The checkered flag finish line is 1000m away. First car to cross it wins the race!</div></div></div>
+      <div class="tut-card"><div class="tut-icon">📊</div><div><div class="tut-ttl">HUD</div><div class="tut-desc">Speed gauge (top-left), race timer (top-center), progress bars for you and AI (top-right).</div></div></div>
+      <div class="tut-card"><div class="tut-icon">💡</div><div><div class="tut-ttl">PRO TIP</div><div class="tut-desc">Tap/press as fast as possible in a steady rhythm for best speed. Don't stop pressing!</div></div></div>
+      <div style="display:flex;justify-content:center;margin-top:24px">
+        <button class="btn-sec" style="max-width:240px" onclick="showScreen('screenMenu')">← BACK TO MENU</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RACING -->
+<div id="screenRacing" class="screen hidden" style="padding:0">
+  <canvas id="raceCanvas"></canvas>
+</div>
+
+<!-- RESULT -->
+<div id="screenResult" class="screen hidden">
+  <div style="text-align:center;animation:winPop .5s ease;width:min(400px,90vw)">
+    <div id="resultIcon"></div>
+    <div id="resultTitle"></div>
+    <div id="resultSub"></div>
+    <div id="resultSub2"></div>
+    <div style="margin-top:44px;display:flex;flex-direction:column;align-items:center;gap:14px">
+      <button class="btn" onclick="startRace()">🔄 RACE AGAIN</button>
+      <button class="btn-sec" onclick="showScreen('screenMenu')">← MAIN MENU</button>
+    </div>
+  </div>
+</div>
+
+<!-- Twitter / X link -->
+<a id="twitterLink" href="https://x.com/pocitabase" target="_blank" rel="noopener noreferrer">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.738l7.73-8.835L1.254 2.25H8.08l4.261 5.635 5.903-5.635Zm-1.161 17.52h1.833L7.084 4.126H5.117Z"/>
+  </svg>
+  @pocitabase
+</a>
+
+<!-- ═══════════════════════════ JAVASCRIPT ═══════════════════════════ -->
+<script>
+  /* ─── State ─── */
+  let username = '';
+  let currentScreen = 'screenLoading';
+
+  const FINISH_DIST   = 1000;
+  const PLAYER_MAXSPD = 320;
+  const AI_MAXSPD     = 300;
+  const FRICTION      = 0.97;
+  const BOOST         = 18;
+
+  let gs = {};        // game state
+  let rafId = 0;
+  let spaceDown = false;
+  let prevSpaceDown = false;
+
+  /* ─── Screens ─── */
+  function showScreen(id) {
+    document.getElementById(currentScreen).classList.add('hidden');
+    document.getElementById(id).classList.remove('hidden');
+    currentScreen = id;
+  }
+
+  /* ─── Loading ─── */
+  (function doLoading() {
+    const stored = localStorage.getItem('dragrace_username');
+    if (stored) username = stored;
+
+    let p = 0;
+    const iv = setInterval(() => {
+      p += Math.random() * 18 + 5;
+      if (p >= 100) { p = 100; clearInterval(iv); }
+      document.getElementById('loadFill').style.width = p + '%';
+      document.getElementById('loadPct').textContent = 'LOADING... ' + Math.floor(p) + '%';
+      if (p >= 100) {
+        setTimeout(() => {
+          if (username) {
+            document.getElementById('menuWelcome').textContent = '👋 WELCOME, ' + username.toUpperCase();
+            showScreen('screenMenu');
+          } else {
+            showScreen('screenLogin');
+          }
+        }, 600);
+      }
+    }, 110);
+  })();
+
+  /* ─── Login ─── */
+  document.getElementById('usernameInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleLogin();
+  });
+
+  function handleLogin() {
+    const name = document.getElementById('usernameInput').value.trim();
+    const err  = document.getElementById('loginError');
+    if (!name)          { err.textContent = 'Please enter a username!'; return; }
+    if (name.length < 2){ err.textContent = 'Username too short (min 2 chars)'; return; }
+    if (name.length > 20){ err.textContent = 'Username too long (max 20 chars)'; return; }
+    err.textContent = '';
+    username = name;
+    localStorage.setItem('dragrace_username', name);
+    document.getElementById('menuWelcome').textContent = '👋 WELCOME, ' + username.toUpperCase();
+    showScreen('screenMenu');
+  }
+
+  function handleLogout() {
+    localStorage.removeItem('dragrace_username');
+    username = '';
+    document.getElementById('usernameInput').value = '';
+    document.getElementById('loginError').textContent = '';
+    showScreen('screenLogin');
+  }
+
+  /* ─── Racing ─── */
+  function startRace() {
+    gs = {
+      playerPos:0, playerSpd:0,
+      aiPos:0,     aiSpd:0,
+      started:false,
+      countdown:3, cdTimer:0,
+      elapsed:0,
+      finished:false,
+      lastBump:0,
+      lastTime:0,
+    };
+    spaceDown = false;
+    prevSpaceDown = false;
+
+    cancelAnimationFrame(rafId);
+    const canvas = document.getElementById('raceCanvas');
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    showScreen('screenRacing');
+    rafId = requestAnimationFrame(loop);
+  }
+
+  /* Key handling */
+  document.addEventListener('keydown', e => { if (e.code==='Space'){e.preventDefault(); spaceDown=true;} });
+  document.addEventListener('keyup',   e => { if (e.code==='Space') spaceDown=false; });
+
+  /* Touch / click on racing canvas */
+  document.getElementById('raceCanvas').addEventListener('touchstart', onTap, {passive:true});
+  document.getElementById('raceCanvas').addEventListener('mousedown',  onTap);
+
+  function onTap() {
+    if (!gs.started || gs.finished) return;
+    gs.playerSpd = Math.min(gs.playerSpd + BOOST, PLAYER_MAXSPD);
+  }
+
+  /* Game loop */
+  function loop(ts) {
+    if (gs.finished) return;
+    const canvas = document.getElementById('raceCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const dt = gs.lastTime === 0 ? 0 : Math.min((ts - gs.lastTime) / 1000, 0.05);
+    gs.lastTime = ts;
+
+    /* Countdown */
+    if (!gs.started) {
+      gs.cdTimer += dt;
+      if (gs.cdTimer >= 1) {
+        gs.cdTimer = 0;
+        gs.countdown--;
+        if (gs.countdown <= 0) gs.started = true;
+      }
+    } else {
+      gs.elapsed += dt;
+
+      /* Player input (keyboard: rising-edge only) */
+      if (spaceDown && !prevSpaceDown) {
+        gs.playerSpd = Math.min(gs.playerSpd + BOOST, PLAYER_MAXSPD);
+      }
+      prevSpaceDown = spaceDown;
+
+      gs.playerSpd *= FRICTION;
+      gs.playerPos += gs.playerSpd * dt;
+
+      /* AI: random bursts */
+      if (ts - gs.lastBump > 700 + Math.random() * 500) {
+        gs.aiSpd = Math.min(gs.aiSpd + AI_MAXSPD * 0.28, AI_MAXSPD);
+        gs.lastBump = ts;
+      }
+      gs.aiSpd *= FRICTION;
+      gs.aiPos += gs.aiSpd * dt;
+
+      /* Finish check */
+      if (gs.playerPos >= FINISH_DIST && !gs.finished) {
+        gs.finished = true;
+        showResult('win');
+        return;
+      }
+      if (gs.aiPos >= FINISH_DIST && !gs.finished) {
+        gs.finished = true;
+        showResult('lose');
+        return;
+      }
+    }
+
+    draw(ctx, canvas.width, canvas.height, ts);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function showResult(outcome) {
+    cancelAnimationFrame(rafId);
+    if (outcome === 'win') {
+      document.getElementById('resultIcon').textContent  = '🏆';
+      document.getElementById('resultTitle').textContent = 'YOU WIN!';
+      document.getElementById('resultTitle').style.color = '#ffcc00';
+      document.getElementById('resultSub').textContent   = 'Amazing race, ' + username + '! 🏁';
+      document.getElementById('resultSub2').textContent  = 'You crossed the finish line first!';
+    } else {
+      document.getElementById('resultIcon').textContent  = '💥';
+      document.getElementById('resultTitle').textContent = 'YOU LOSE!';
+      document.getElementById('resultTitle').style.color = '#ff3333';
+      document.getElementById('resultSub').textContent   = 'Better luck next time, ' + username + '! 🚗';
+      document.getElementById('resultSub2').textContent  = 'The AI beat you to the line!';
+    }
+    showScreen('screenResult');
+  }
+
+  /* ─── Drawing ─── */
+  function draw(ctx, W, H, ts) {
+    ctx.clearRect(0, 0, W, H);
+
+    /* Sky */
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,'#0a0a0f');
+    sky.addColorStop(1,'#12121a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0,0,W,H);
+
+    const roadY = H * 0.44;
+    const roadH = H - roadY;
+
+    /* Road */
+    const road = ctx.createLinearGradient(0,roadY,0,H);
+    road.addColorStop(0,'#1a1a2e');
+    road.addColorStop(1,'#0e0e1a');
+    ctx.fillStyle = road;
+    ctx.fillRect(0, roadY, W, roadH);
+
+    /* Horizon glow */
+    const hor = ctx.createLinearGradient(0, roadY-50, 0, roadY+10);
+    hor.addColorStop(0,'transparent');
+    hor.addColorStop(1,'rgba(255,0,60,.08)');
+    ctx.fillStyle = hor;
+    ctx.fillRect(0, roadY-50, W, 60);
+
+    /* Moving centre line */
+    const prog = Math.max(gs.playerPos, gs.aiPos) / FINISH_DIST;
+    const lineOff = (prog * W * 4) % (W / 8);
+    ctx.strokeStyle = 'rgba(255,200,0,.35)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([W/8, W/8]);
+    ctx.lineDashOffset = -lineOff;
+    const midY = roadY + roadH * 0.28;
+    ctx.beginPath(); ctx.moveTo(0,midY); ctx.lineTo(W,midY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    /* Lanes */
+    const playerLaneY = roadY + roadH * 0.16;
+    const aiLaneY     = roadY + roadH * 0.44;
+
+    /* Finish line */
+    const finX = W * 0.78 + 60;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(finX, roadY); ctx.lineTo(finX, H); ctx.stroke();
+    const cz = 18;
+    const rows = Math.ceil((H - roadY) / cz);
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < 3; c++) {
+        ctx.fillStyle = (r+c)%2===0 ? 'rgba(255,255,255,.8)' : 'rgba(0,0,0,.65)';
+        ctx.fillRect(finX + c*cz, roadY + r*cz, cz, cz);
+      }
+    }
+
+    /* Car positions (screen coords, capped before finish) */
+    const px = Math.min(W*0.12 + (gs.playerPos/FINISH_DIST)*W*0.62, finX+30);
+    const ax = Math.min(W*0.12 + (gs.aiPos/FINISH_DIST)*W*0.62, finX+30);
+
+    /* Draw cars */
+    drawCar(ctx, px, playerLaneY, '#cc0000','#ff4444');
+    drawCar(ctx, ax, aiLaneY,     '#0033cc','#3366ff');
+
+    /* Labels */
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 13px Orbitron, Arial';
+    ctx.fillStyle = 'rgba(255,100,100,.9)';
+    ctx.fillText('YOU', px-18, playerLaneY-34);
+    ctx.fillStyle = 'rgba(80,140,255,.9)';
+    ctx.fillText(' AI', ax-10, aiLaneY-34);
+
+    /* Countdown */
+    if (!gs.started) {
+      const txt   = gs.countdown > 0 ? String(gs.countdown) : 'GO!';
+      const clr   = gs.countdown > 0 ? '#ffcc00' : '#00ff88';
+      const pulse = 1 + Math.sin(ts/90)*0.12;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = `bold ${Math.floor(110*pulse)}px "Arial Black", sans-serif`;
+      ctx.fillStyle = clr;
+      ctx.shadowColor = clr; ctx.shadowBlur = 40;
+      ctx.fillText(txt, W/2, H/2+20);
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+
+    drawHUD(ctx, W, H);
+  }
+
+  function drawCar(ctx, x, y, body, top) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.shadowColor = top; ctx.shadowBlur = 18;
+
+    /* Body */
+    ctx.fillStyle = body;
+    ctx.beginPath(); roundRect(ctx, -42,-14, 84, 24, 5); ctx.fill();
+
+    /* Cabin */
+    ctx.fillStyle = top;
+    ctx.beginPath(); roundRect(ctx, -26,-28, 52, 16, [6,6,0,0]); ctx.fill();
+
+    /* Windows */
+    ctx.fillStyle = 'rgba(100,210,255,.65)';
+    ctx.beginPath(); roundRect(ctx, -23,-26, 21, 11, 3); ctx.fill();
+    ctx.beginPath(); roundRect(ctx,   2,-26, 21, 11, 3); ctx.fill();
+
+    ctx.shadowBlur = 0;
+
+    /* Wheels */
+    [[-27,12],[27,12]].forEach(([wx,wy]) => {
+      ctx.fillStyle = '#111';
+      ctx.beginPath(); ctx.arc(wx,wy,8,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#2a2a2a';
+      ctx.beginPath(); ctx.arc(wx,wy,5,0,Math.PI*2); ctx.fill();
+    });
+
+    /* Exhaust */
+    ctx.fillStyle = 'rgba(255,90,0,.85)';
+    ctx.beginPath(); ctx.ellipse(-46, 0, 7, 3, 0, 0, Math.PI*2); ctx.fill();
+
+    ctx.restore();
+  }
+
+  /* Polyfill-friendly roundRect helper */
+  function roundRect(ctx, x, y, w, h, r) {
+    const radii = Array.isArray(r) ? r : [r,r,r,r];
+    ctx.moveTo(x + radii[0], y);
+    ctx.arcTo(x+w, y,   x+w, y+h, radii[1]);
+    ctx.arcTo(x+w, y+h, x,   y+h, radii[2]);
+    ctx.arcTo(x,   y+h, x,   y,   radii[3]);
+    ctx.arcTo(x,   y,   x+w, y,   radii[0]);
+    ctx.closePath();
+  }
+
+  function drawHUD(ctx, W, H) {
+    /* ── Speed gauge (top-left) ── */
+    const spdPct = gs.playerSpd / PLAYER_MAXSPD;
+    const gx = 46, gy = 46, gr = 50;
+    ctx.save(); ctx.translate(gx, gy);
+
+    ctx.fillStyle = 'rgba(0,0,0,.65)';
+    ctx.beginPath(); ctx.arc(0,0,gr+9,0,Math.PI*2); ctx.fill();
+
+    ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(0,0,gr, Math.PI*.75, Math.PI*2.25); ctx.stroke();
+
+    const spClr = `hsl(${120 - spdPct*120}, 100%, 55%)`;
+    ctx.strokeStyle = spClr; ctx.shadowColor = spClr; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(0,0,gr, Math.PI*.75, Math.PI*.75 + Math.PI*1.5*spdPct); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 17px Arial'; ctx.textAlign = 'center';
+    ctx.fillText(Math.floor(gs.playerSpd*.3), 0, 5);
+    ctx.font = '10px Arial'; ctx.fillStyle = '#888';
+    ctx.fillText('km/h', 0, 18);
+    ctx.restore();
+
+    /* ── Timer (top-center) ── */
+    const mins = Math.floor(gs.elapsed/60);
+    const secs = (gs.elapsed%60).toFixed(2).padStart(5,'0');
+    const timeStr = `${mins}:${secs}`;
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.beginPath(); roundRect(ctx, W/2-72, 10, 144, 36, 8); ctx.fill();
+    ctx.fillStyle = '#00ff88'; ctx.font = "bold 20px 'Courier New', monospace";
+    ctx.textAlign = 'center'; ctx.fillText(timeStr, W/2, 34);
+
+    /* ── Progress bars (top-right) ── */
+    const bW=190, bH=14, bX=W-bW-18, bY=16;
+    ctx.fillStyle = 'rgba(0,0,0,.6)';
+    ctx.beginPath(); roundRect(ctx, bX-10, bY-18, bW+20, bH*2+46, 8); ctx.fill();
+
+    /* Player bar */
+    ctx.fillStyle='#1a1a1a'; ctx.beginPath(); roundRect(ctx,bX,bY,bW,bH,4); ctx.fill();
+    const pPct = Math.min(gs.playerPos/FINISH_DIST,1);
+    if (pPct>0) {
+      const pg=ctx.createLinearGradient(bX,0,bX+bW,0);
+      pg.addColorStop(0,'#ff4444'); pg.addColorStop(1,'#ff0000');
+      ctx.fillStyle=pg; ctx.beginPath(); roundRect(ctx,bX,bY,bW*pPct,bH,4); ctx.fill();
+    }
+
+    /* AI bar */
+    ctx.fillStyle='#1a1a1a'; ctx.beginPath(); roundRect(ctx,bX,bY+22,bW,bH,4); ctx.fill();
+    const aPct = Math.min(gs.aiPos/FINISH_DIST,1);
+    if (aPct>0) {
+      const ag=ctx.createLinearGradient(bX,0,bX+bW,0);
+      ag.addColorStop(0,'#4488ff'); ag.addColorStop(1,'#0044cc');
+      ctx.fillStyle=ag; ctx.beginPath(); roundRect(ctx,bX,bY+22,bW*aPct,bH,4); ctx.fill();
+    }
+
+    ctx.font='11px Arial'; ctx.textAlign='right';
+    ctx.fillStyle='#ff6666'; ctx.fillText('YOU', bX-4, bY+11);
+    ctx.fillStyle='#6699ff'; ctx.fillText(' AI', bX-4, bY+33);
+
+    /* Tap hint */
+    if (gs.started) {
+      ctx.font='bold 12px Arial'; ctx.textAlign='center';
+      ctx.fillStyle = spaceDown ? 'rgba(255,200,0,.9)' : 'rgba(255,255,255,.28)';
+      ctx.fillText('PRESS SPACE / TAP TO ACCELERATE', W/2, H-16);
+    }
+  }
+
+  /* ─── Resize canvas ─── */
+  window.addEventListener('resize', () => {
+    if (currentScreen !== 'screenRacing') return;
+    const c = document.getElementById('raceCanvas');
+    c.width  = window.innerWidth;
+    c.height = window.innerHeight;
+  });
+</script>
+</body>
+</html>
